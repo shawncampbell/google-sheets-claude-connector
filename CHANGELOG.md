@@ -56,6 +56,9 @@ All notable changes to this project are recorded here. The format follows
   connector. Sheets made earlier appear there under "Sheets in no group".
 - Handing over an existing sheet on `/pick` now needs a sign-in and a group to add the
   sheet to.
+- Work in progress on this project is now recorded on GitHub: a plan opens a draft
+  pull request before anything is built, and anything waiting on the owner carries the
+  `waiting-on-owner` label (`decisions/0006`).
 
 ### Fixed
 

@@ -59,7 +59,9 @@ beside the choice, and never make Any chat the first choice when a group exists.
 This section is copied from `conventions.md` in the owner's protocols repo, which is
 the source. When that file changes, update this section to match. It was written for
 private repos on GitHub Free, where the first five lines cannot be enforced. This repo
-is public, so GitHub can enforce some of them; the lines hold either way.
+is public, so GitHub can enforce some of them; the lines hold either way. The numbers
+match `protocols`, so a line this repo has not adopted yet leaves a gap: line 9 is not
+here yet, and line 10 keeps its number.
 
 1. **The agent never pushes to `main` or the production branch.** All work goes
    through a PR the owner merges. The merge is the deploy gate.
@@ -89,6 +91,17 @@ is public, so GitHub can enforce some of them; the lines hold either way.
    The PR template carries the section; this line holds even when a PR is opened
    without the template. The reason is in `protocols/product.md`, under Definition of
    Done.
+10. **Work in progress is recorded on GitHub, not only in the session.** When the agent
+    has a plan, it opens a draft PR before building anything: the first commit adds the
+    `ROADMAP.md` Now line, linking the branch, and the description holds the plan. Work
+    that will not change the repo yet goes in an issue. When the next move is the
+    owner's (a plan to accept, a question to answer, a PR ready to merge), the PR or
+    issue carries the `waiting-on-owner` label, spelled exactly so because tools search
+    for it, and the first line of its description says what is needed. The agent
+    removes the label once the owner has answered. Before leaving a session, the owner
+    can run `/wrap-up`, which writes into the repo whatever the session would otherwise
+    lose. A project not on GitHub records the same things wherever it keeps its status.
+    The reason is in `protocols/product.md`, under Work the owner can see.
 
 ### How the agent writes to the owner
 
