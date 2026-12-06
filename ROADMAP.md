@@ -2,8 +2,6 @@
 
 ## Now
 
-- Record work in progress on GitHub, as the protocols repo's decision 0004 asks
-  (https://github.com/shawncampbell/google-sheets-claude-connector/tree/claude/project-thread-5iznhp)
 - Settle the open questions in `HANDOFF.md`, left by the session that built the
   connector (https://github.com/shawncampbell/google-sheets-claude-connector/pull/12)
 - Run the last step of runbook task I, now overdue: ask a chat outside a Project for
