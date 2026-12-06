@@ -4,6 +4,9 @@ This repo builds a connector that lets Claude create, read and write Google Shee
 while holding access only to the sheets its owner chose. What it is for is in
 `PROJECT.md`; why it is built this way is in `decisions/`.
 
+If `HANDOFF.md` exists, read it first. It says where the last session stopped, what to
+ask the owner before starting, and what that session would do next.
+
 ## This repository is public
 
 Everything committed here, every commit message, every PR description and every
