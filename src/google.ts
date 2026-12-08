@@ -18,7 +18,7 @@ export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
 export class GoogleError extends Error {
   constructor(
     message: string,
-    readonly kind: "not_reachable" | "reconnect" | "bad_request" | "unavailable",
+    readonly kind: "not_reachable" | "reconnect" | "bad_request" | "unavailable" | "missing_permission",
   ) {
     super(message);
   }
@@ -189,8 +189,8 @@ export async function exchangeCode(
   if (!(json.scope ?? "").split(" ").includes(DRIVE_FILE_SCOPE)) {
     throw new GoogleError(
       "The per-file permission was not granted, so the connector could not do anything. " +
-        "Connect again and leave the Google Drive box ticked.",
-      "reconnect",
+        "Connect again and tick the Google Drive box on Google's screen.",
+      "missing_permission",
     );
   }
   if (!json.refresh_token) {

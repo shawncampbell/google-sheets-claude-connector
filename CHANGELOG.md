@@ -59,6 +59,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Connecting works again when Google's consent screen leaves the Google Drive box
+  unticked, which it now does by default. The connector's own page says to tick it, and
+  if it was missed the connector offers Google again for the same connection, or a way
+  back to Claude that ends the attempt cleanly, instead of a dead end that left Claude
+  unable to start a new one.
 - When asked to read a sheet it could not reach, Claude told the user to share the
   sheet through a settings page that does not exist. The connector now tells Claude
   exactly where an existing sheet is handed over, and to send the user nowhere else.

@@ -24,7 +24,7 @@ describe("what is asked of Google at sign-in", () => {
     const { fetcher } = fakeGoogle([
       { json: { access_token: "a", refresh_token: "r", scope: "openid", id_token: fakeIdToken({ sub: "user-1", aud: "client-1", iss: "https://accounts.google.com" }) } },
     ]);
-    await expect(exchangeCode(fetcher, signInInput)).rejects.toMatchObject({ kind: "reconnect" });
+    await expect(exchangeCode(fetcher, signInInput)).rejects.toMatchObject({ kind: "missing_permission" });
   });
 
   it("refuses an ID token issued for a different app", async () => {

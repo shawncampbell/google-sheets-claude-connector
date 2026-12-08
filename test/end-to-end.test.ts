@@ -60,6 +60,8 @@ describe("connecting and using the connector, end to end", () => {
   let store: Map<string, string>;
   let googleCalls: Array<{ url: string; authorization: string | null; body: string }>;
   let googleSubject: string;
+  /** The scopes Google reports on the next sign-in, one entry per sign-in; empty means both granted. */
+  let grantedScopes: string[];
   /** Sheets the stored account can reach, by id: what Google would allow after a pick. */
   let reachableSheets: Map<string, string>;
   /** What was last written to each sheet's cells, by id. */
@@ -72,6 +74,7 @@ describe("connecting and using the connector, end to end", () => {
     store = data;
     googleCalls = [];
     googleSubject = "google-user-1";
+    grantedScopes = [];
     reachableSheets = new Map();
     writtenCells = new Map();
     env = {
@@ -90,7 +93,7 @@ describe("connecting and using the connector, end to end", () => {
           access_token: "google-access-token",
           refresh_token: "google-refresh-token",
           expires_in: 3599,
-          scope: `openid ${DRIVE_FILE}`,
+          scope: grantedScopes.shift() ?? `openid ${DRIVE_FILE}`,
           id_token: fakeIdToken({ sub: googleSubject, aud: "google-client-id", iss: "https://accounts.google.com" }),
         });
       }
@@ -164,7 +167,7 @@ describe("connecting and using the connector, end to end", () => {
     const back = await send(`/callback?code=google-code&state=${encodeURIComponent(googleUrl.searchParams.get("state") ?? "")}`, {
       headers: { Cookie: cookieHeader(jar) },
     });
-    return { clientId, verifier, consent, consentHtml, toGoogle, googleUrl, back };
+    return { clientId, verifier, consent, consentHtml, toGoogle, googleUrl, back, jar };
   }
 
   const form = (jar: Map<string, string>, fields: Record<string, string>): RequestInit => ({
@@ -288,6 +291,47 @@ describe("connecting and using the connector, end to end", () => {
     expect(everything).not.toContain("google-refresh-token");
     expect(everything).not.toContain("google-access-token");
     expect(store.has("connector:refresh:google-user-1")).toBe(true);
+  });
+
+  it("tells the person to tick Google's per-file box before they reach Google", async () => {
+    const { consentHtml } = await signIn();
+    expect(consentHtml).toContain("tick the box");
+  });
+
+  it("offers Google again, for the same connection, when the per-file box was left unticked", async () => {
+    grantedScopes = ["openid"];
+    const { back, jar } = await signIn();
+    expect(back.status).toBe(200);
+    const page = await back.text();
+    expect(page).toContain("tick the Google Drive box");
+    expect(page).toContain("not a limit Google enforces");
+    expect(store.has("connector:refresh:google-user-1")).toBe(false);
+    cookiesFrom(back, jar);
+
+    const links = [...page.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!.replace(/&#38;/g, "&"));
+    const retry = new URL(links.find((l) => l.startsWith("https://accounts.google.com/"))!);
+    expect(retry.searchParams.get("scope")).toBe(`openid ${DRIVE_FILE}`);
+
+    // This time the box is ticked: the connection Claude started finishes.
+    const again = await send(`/callback?code=google-code-2&state=${encodeURIComponent(retry.searchParams.get("state")!)}`, {
+      headers: { Cookie: cookieHeader(jar) },
+    });
+    expect(again.status).toBe(302);
+    const returned = new URL(again.headers.get("Location")!);
+    expect(returned.origin + returned.pathname).toBe(CLAUDE_CALLBACK);
+    expect(returned.searchParams.get("state")).toBe("claude-state");
+    expect(returned.searchParams.get("code")).toBeTruthy();
+    expect(store.has("connector:refresh:google-user-1")).toBe(true);
+  });
+
+  it("lets the person stop, and tells Claude the connection did not finish", async () => {
+    grantedScopes = ["openid"];
+    const { back } = await signIn();
+    const page = await back.text();
+    const links = [...page.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!.replace(/&#38;/g, "&"));
+    const stop = new URL(links.find((l) => l.startsWith(CLAUDE_CALLBACK))!);
+    expect(stop.searchParams.get("error")).toBe("access_denied");
+    expect(stop.searchParams.get("state")).toBe("claude-state");
   });
 
   it("refuses a second Google account on the same deployment", async () => {
