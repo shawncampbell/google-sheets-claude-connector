@@ -54,6 +54,14 @@ const WHAT_IT_CAN_REACH = `
 </ul>
 ${DELETE_LIMIT_BLOCK}`;
 
+/**
+ * Google's consent screen lists the per-file permission with a checkbox that starts
+ * unticked. Without it the connector can do nothing, so say so before the person gets there.
+ */
+const TICK_THE_BOX = `<p><strong>On Google's screen, tick the box</strong> beside "See, edit, create, and delete
+only the specific Google Drive files you use with this app" (or tick "Select all") before you
+press Continue. Google leaves that box unticked, and without it the connector cannot do anything.</p>`;
+
 export function consentPage(details: ConsentDescription, handle: string): string {
   const name = escape(details.clientName || "An app");
   const origin = details.clientDomain
@@ -68,6 +76,7 @@ export function consentPage(details: ConsentDescription, handle: string): string
 Access will be sent to <strong>${escape(details.redirectHost)}</strong>.</p>
 ${loopback}
 ${WHAT_IT_CAN_REACH}
+${TICK_THE_BOX}
 <form method="post">
   <input type="hidden" name="handle" value="${escape(handle)}">
   <p><button name="decision" value="approve">Continue to Google</button>
@@ -267,5 +276,33 @@ ${replaced ? "<p>The old key has stopped working.</p>" : ""}
 <textarea rows="4" readonly>${escape(instructionsSnippet(key))}</textarea>
 <p class="limit"><strong>What this key is and is not.</strong> ${escape(KEY_FOR_PEOPLE)}</p>
 <p><a href="/manage">Back to groups</a></p>`,
+  );
+}
+
+/**
+ * Google came back without the per-file permission. Offer the same sign-in again, still
+ * tied to the connection Claude started, and a way to tell Claude it did not finish.
+ */
+export function missingPermissionPage(retryUrl: string, cancelUrl: string): string {
+  return page(
+    "One more step: tick the Google Drive box",
+    `<p>Google came back without the per-file permission, so the connector could not do
+anything with your sheets. This usually happens because Google shows that permission with
+its box <strong>unticked</strong>.</p>
+<p>Go back to Google, tick the box beside "See, edit, create, and delete only the specific
+Google Drive files you use with this app" (or tick "Select all"), then press Continue.
+${escape("That permission covers only files this connector creates or you pick for it.")}</p>
+${DELETE_LIMIT_BLOCK}
+<p><a href="${escape(retryUrl)}"><strong>Try again with Google</strong></a></p>
+<p><a href="${escape(cancelUrl)}">Stop and go back to Claude</a></p>`,
+  );
+}
+
+/** A sign-in that cannot finish, with a link that tells Claude so instead of leaving it waiting. */
+export function signInStoppedPage(title: string, message: string, backUrl: string): string {
+  return page(
+    title,
+    `<p>${escape(message)}</p>
+<p><a href="${escape(backUrl)}">Go back to Claude</a>. You can then choose Connect again from there.</p>`,
   );
 }

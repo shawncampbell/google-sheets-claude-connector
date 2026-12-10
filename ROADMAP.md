@@ -2,6 +2,8 @@
 
 ## Now
 
+- Fix connecting when Google leaves the Drive box unticked
+  (https://github.com/shawncampbell/google-sheets-claude-connector/tree/claude/project-thread-plp0xi)
 - Settle the open questions in `HANDOFF.md`, left by the session that built the
   connector (https://github.com/shawncampbell/google-sheets-claude-connector/pull/12)
 - Run the last step of runbook task I, now overdue: ask a chat outside a Project for

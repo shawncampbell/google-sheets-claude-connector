@@ -138,8 +138,11 @@ access described as only the specific Drive files you use with it.
    authentication settings Claude detects.
 3. Select **Connect**. You see this connector's own page first, which states what it
    can reach and the delete limit. Continue to Google and sign in.
-4. On Google's screen, leave the Drive permission ticked. If you untick it, the
-   connector refuses the sign-in and asks you to try again.
+4. On Google's screen, tick the box beside the Drive permission ("See, edit, create,
+   and delete only the specific Google Drive files you use with this app"), or tick
+   **Select all**, then press **Continue**. Google shows that box unticked. If it is
+   left unticked, the connector shows a page with **Try again with Google**, which
+   returns to Google for the same connection, and **Stop and go back to Claude**.
 
 The first Google account to sign in becomes the only account this deployment serves.
 A different account is refused from then on.
@@ -148,6 +151,8 @@ Sources: claude.com/docs/connectors/custom/remote-mcp
 Verified: executed 2026-11-15 by the owner (one install): Claude shows the connector as
 connected. The first attempt found a fault in the connector's own page, since fixed.
 The check of the Google account's third-party connections page was not reported.
+Step 4 was reworded on 2026-12-08, after Google began showing the Drive box unticked; the
+Try again path has not been executed against a real account.
 
 ## E. Prove what it can and cannot reach
 

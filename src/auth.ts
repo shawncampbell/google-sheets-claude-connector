@@ -1,7 +1,7 @@
-import { AuthorizationError, authorizationErrorRedirect } from "@cloudflare/workers-oauth-provider";
+import { type AuthRequest, AuthorizationError, authorizationErrorRedirect } from "@cloudflare/workers-oauth-provider";
 import type { AppEnv, AuthProps } from "./env";
 import { exchangeCode, GoogleError, googleAuthorizeUrl } from "./google";
-import { consentPage, homePage, htmlHeaders, messagePage, privacyPage } from "./pages";
+import { consentPage, homePage, htmlHeaders, messagePage, missingPermissionPage, privacyPage, signInStoppedPage } from "./pages";
 import type { PageResponse } from "./flow";
 import { addGroup, newKey, placeSheet, showManage, updateCatalog } from "./manage";
 import { finishPick, PICK_STATE_PREFIX, showPick, startPick } from "./pick";
@@ -59,20 +59,32 @@ async function startGoogleSignIn(request: Request, env: AppEnv): Promise<Respons
     return new Response(null, { status: 302, headers: denied.headers });
   }
   const approved = await oauth.approveConsent(request, handle);
+  const { url, headers } = await googleTrip(request, env, approved.request, approved.headers);
+  return redirect(url, headers);
+}
+
+/**
+ * Starts one trip to Google for a connection Claude asked for. Used for the first trip and
+ * again when Google comes back without the per-file permission, so a retry stays tied to
+ * the same connection instead of leaving Claude waiting on one that can never finish.
+ */
+async function googleTrip(
+  request: Request,
+  env: AppEnv,
+  authRequest: AuthRequest,
+  headers: Headers,
+): Promise<{ url: string; headers: Headers }> {
   const verifier = crypto.randomUUID() + crypto.randomUUID();
-  const { state, headers } = await oauth.beginUpstream(approved.request, {
-    data: { verifier },
-    headers: approved.headers,
-  });
-  return redirect(
-    googleAuthorizeUrl({
+  const started = await env.OAUTH_PROVIDER.beginUpstream(authRequest, { data: { verifier }, headers });
+  return {
+    url: googleAuthorizeUrl({
       clientId: env.GOOGLE_CLIENT_ID,
       redirectUri: callbackUrl(request),
-      state,
+      state: started.state,
       codeChallenge: await s256(verifier),
     }),
-    headers,
-  );
+    headers: started.headers,
+  };
 }
 
 /** GET /callback: Google sent the person back. Store their access and finish. */
@@ -84,6 +96,9 @@ async function finishGoogleSignIn(request: Request, env: AppEnv): Promise<Respon
   if (params.get("error") || !code) {
     return redirect(authorizationErrorRedirect(original, "access_denied"), headers);
   }
+  // Every page that ends the sign-in here also offers this link, so Claude hears that the
+  // connection did not finish and a fresh Connect starts cleanly.
+  const backToClaude = (description: string) => authorizationErrorRedirect(original, "access_denied", description);
 
   let signIn;
   try {
@@ -95,16 +110,25 @@ async function finishGoogleSignIn(request: Request, env: AppEnv): Promise<Respon
       codeVerifier: data.verifier,
     });
   } catch (error) {
+    if (error instanceof GoogleError && error.kind === "missing_permission") {
+      const retry = await googleTrip(request, env, original, headers);
+      return html(
+        missingPermissionPage(retry.url, backToClaude("The Google Drive permission was not granted.")),
+        200,
+        retry.headers,
+      );
+    }
     const message = error instanceof GoogleError ? error.message : "The sign-in could not be completed.";
-    return html(messagePage("Sign-in did not finish", message), 502, headers);
+    return html(signInStoppedPage("Sign-in did not finish", message, backToClaude("The Google sign-in did not finish.")), 502, headers);
   }
 
   if (!(await claimDeployment(env, signIn.sub))) {
     return html(
-      messagePage(
+      signInStoppedPage(
         "This connector belongs to another Google account",
         "This deployment serves the first Google account that signed in to it, and that was a different account. " +
           "Sign in with that account, or deploy your own copy of the connector.",
+        backToClaude("A different Google account owns this connector."),
       ),
       403,
       headers,
